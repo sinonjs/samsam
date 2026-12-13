@@ -58,7 +58,61 @@ Deep equal comparison. Two values are "deep equal" if:
   in `actual` is deepEqual to the corresponding property in `expectation`
     - `actual` can have [symbolic properties](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol) that are missing from `expectation`
 
-### Matcher
+## Matcher objects
+
+### `createMatcher(expectation[, message])`
+
+Creates a reusable matcher object. Call its `test(actual)` method to check a
+value against the expectation:
+
+```javascript
+const { createMatcher, match } = require("@sinonjs/samsam");
+
+const hasNumericId = createMatcher({ id: createMatcher.number });
+hasNumericId.test({ id: 42, name: "Ada" }); // true
+hasNumericId.test({ id: "42" }); // false
+```
+
+The expectation determines how values are matched:
+
+| Expectation        | Matching rule                                                 |
+| ------------------ | ------------------------------------------------------------- |
+| String             | Case-sensitive substring match against a string               |
+| Number             | Loose equality (`==`)                                         |
+| Regular expression | Test the expression against a string                          |
+| Function           | Call the function with the actual value                       |
+| Object             | Match the expectation's properties, including nested matchers |
+| Other values       | Deep equality                                                 |
+
+For a custom predicate, return `true` for a match and `false` otherwise. The
+optional `message` describes a function matcher in diagnostics:
+
+```javascript
+const isPositive = createMatcher(
+    (value) => typeof value === "number" && value > 0,
+    "positive number",
+);
+isPositive.test(3); // true
+isPositive.test(-1); // false
+isPositive.message; // "positive number"
+createMatcher.isMatcher(isPositive); // true
+```
+
+Unlike `createMatcher`, the two-argument `match(actual, expectation)` performs
+the comparison immediately. Its string matching is case-insensitive:
+
+```javascript
+match("Hello", "he"); // true
+createMatcher("he").test("Hello"); // false
+createMatcher("he").test("hello"); // true
+```
+
+### Built-in matchers
+
+The predefined matchers below are properties of `createMatcher`, and are also
+available through `match` (for example, `createMatcher.number === match.number`).
+Sinon exposes the same matcher API as `sinon.match`, which is the notation used
+below. When using samsam directly, replace `sinon.match` with `createMatcher`.
 
 Match values and objects by type or or other fuzzy criteria. `samsam` ships
 with these built in matchers:
